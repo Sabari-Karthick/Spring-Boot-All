@@ -1,0 +1,47 @@
+{
+  "groups": [
+    {
+      "name": "com.batman",
+      "type": "com.batman.comp.Company",
+      "sourceType": "com.batman.comp.Company"
+    },
+    {
+      "name": "com.batman1",
+      "type": "com.batman.comp.Company2",
+      "sourceType": "com.batman.comp.Company2"
+    }
+  ],
+  "properties": [
+    {
+      "name": "com.batman.loc",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company"
+    },
+    {
+      "name": "com.batman.name",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company"
+    },
+    {
+      "name": "com.batman.type",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company"
+    },
+    {
+      "name": "com.batman1.loc",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company2"
+    },
+    {
+      "name": "com.batman1.name",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company2"
+    },
+    {
+      "name": "com.batman1.type",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Company2"
+    }
+  ],
+  "hints": []
+}
