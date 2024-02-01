@@ -1,0 +1,52 @@
+{
+  "groups": [
+    {
+      "name": "com.batman",
+      "type": "com.batman.comp.Employee",
+      "sourceType": "com.batman.comp.Employee"
+    },
+    {
+      "name": "com.project",
+      "type": "com.batman.comp.Project",
+      "sourceType": "com.batman.comp.Project"
+    }
+  ],
+  "properties": [
+    {
+      "name": "com.batman.company",
+      "type": "com.batman.comp.Company",
+      "sourceType": "com.batman.comp.Employee"
+    },
+    {
+      "name": "com.batman.name",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Employee"
+    },
+    {
+      "name": "com.batman.project-codes",
+      "type": "java.util.Set<java.lang.String>",
+      "sourceType": "com.batman.comp.Employee"
+    },
+    {
+      "name": "com.batman.project-delivery-dates",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "sourceType": "com.batman.comp.Employee"
+    },
+    {
+      "name": "com.project.id",
+      "type": "java.lang.String",
+      "sourceType": "com.batman.comp.Project"
+    },
+    {
+      "name": "com.project.projects",
+      "type": "java.util.List<java.lang.String>",
+      "sourceType": "com.batman.comp.Project"
+    },
+    {
+      "name": "com.project.total-worth",
+      "type": "java.lang.Integer",
+      "sourceType": "com.batman.comp.Project"
+    }
+  ],
+  "hints": []
+}

@@ -1,0 +1,26 @@
+com:
+  batman:
+    name: batman
+    company:
+      name: wayne
+      emp-count: 45
+      dept:
+      - detective
+      - vigilante
+      - dark knight
+    project-codes:
+    - $123
+    - $124
+    - $234
+    project-delivery-dates:
+      BVS: 2016
+      ZSJL: March 2021
+      MOS: 2013
+  project:
+    id: _@123
+    total-worth: 1000000
+    projects:
+    - Sports 2.0
+    - CRUD Website
+    
+    
