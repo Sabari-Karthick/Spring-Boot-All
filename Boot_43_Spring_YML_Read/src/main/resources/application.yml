@@ -1,0 +1,7 @@
+demo:
+  properties:
+    hero: Sabari Karthick
+    heroine: Saradha
+
+server:
+  port: 9999
