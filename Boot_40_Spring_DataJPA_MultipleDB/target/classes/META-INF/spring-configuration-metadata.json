@@ -1,0 +1,101 @@
+{
+  "groups": [
+    {
+      "name": "db1.datasource",
+      "type": "javax.sql.DataSource",
+      "sourceType": "com.Batman.configuration.DB1Config",
+      "sourceMethod": "public javax.sql.DataSource getDB1DataSource() "
+    },
+    {
+      "name": "db1.datasource",
+      "type": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean",
+      "sourceType": "com.Batman.configuration.DB1Config",
+      "sourceMethod": "public org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean getLCEMF(org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder) "
+    },
+    {
+      "name": "db2.datasource",
+      "type": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean",
+      "sourceType": "com.Batman.configuration.DB2Config",
+      "sourceMethod": "public org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean getLCEMF2(org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder) "
+    },
+    {
+      "name": "db2.datasource",
+      "type": "javax.sql.DataSource",
+      "sourceType": "com.Batman.configuration.DB2Config",
+      "sourceMethod": "public javax.sql.DataSource getDB2DataSource() "
+    }
+  ],
+  "properties": [
+    {
+      "name": "db1.datasource.bootstrap-executor",
+      "type": "org.springframework.core.task.AsyncTaskExecutor",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.entity-manager-interface",
+      "type": "java.lang.Class<? extends javax.persistence.EntityManager>",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.jpa-dialect",
+      "type": "org.springframework.orm.jpa.JpaDialect",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.jpa-property-map",
+      "type": "java.util.Map<java.lang.String,java.lang.Object>",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.jpa-vendor-adapter",
+      "type": "org.springframework.orm.jpa.JpaVendorAdapter",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.persistence-provider",
+      "type": "javax.persistence.spi.PersistenceProvider",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db1.datasource.persistence-unit-name",
+      "type": "java.lang.String",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.bootstrap-executor",
+      "type": "org.springframework.core.task.AsyncTaskExecutor",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.entity-manager-interface",
+      "type": "java.lang.Class<? extends javax.persistence.EntityManager>",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.jpa-dialect",
+      "type": "org.springframework.orm.jpa.JpaDialect",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.jpa-property-map",
+      "type": "java.util.Map<java.lang.String,java.lang.Object>",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.jpa-vendor-adapter",
+      "type": "org.springframework.orm.jpa.JpaVendorAdapter",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.persistence-provider",
+      "type": "javax.persistence.spi.PersistenceProvider",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    },
+    {
+      "name": "db2.datasource.persistence-unit-name",
+      "type": "java.lang.String",
+      "sourceType": "org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean"
+    }
+  ],
+  "hints": []
+}
