@@ -1,0 +1,11 @@
+server:
+  servlet:
+    context-path: /DC
+spring:
+  security:
+    oauth2:
+      client:
+        registration: 
+         github:
+          clientId: 3a9875ad6696debe83d5
+          clientSecret: b7efcf69d632f69f70e319241d1d3af76b2e0035

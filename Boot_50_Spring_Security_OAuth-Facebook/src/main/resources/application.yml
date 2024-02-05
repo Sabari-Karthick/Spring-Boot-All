@@ -1,0 +1,12 @@
+ spring:
+  security:
+    oauth2:
+      client:
+        registration:
+         facebook:
+          clientId: 1375276823100263
+          clientSecret: 53d1fa2f48d3b2e51a6d50db1d01d4b1
+         google:
+          clientId: 273703224070-cgdm9rslova2i6a9luugcu32uid65iga.apps.googleusercontent.com
+          clientSecret: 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
+        
