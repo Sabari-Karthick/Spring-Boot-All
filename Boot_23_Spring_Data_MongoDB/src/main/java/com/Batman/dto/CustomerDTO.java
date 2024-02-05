@@ -1,0 +1,15 @@
+package com.Batman.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class CustomerDTO {
+
+	private Integer cno;
+	private String cname;
+	private String caddr;
+}
