@@ -4,6 +4,9 @@ import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
 import org.springframework.data.elasticsearch.annotations.Setting;
+//http://localhost:5601/app/management/data/index_management
+//docker run  --name kibana --net elastic-net -p 5601:5601 docker.elastic.co/kibana/kibana:8.2.2
+//https://medium.com/@milosbiljanovic/springboot-autocomplete-with-elasticsearch-11ea95d5885
 
 import lombok.Getter;
 import lombok.Setter;
