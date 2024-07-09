@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Document(indexName = "users")
-@Setting(settingPath = "es-config/elastic-analyzer.json")
+@Setting(settingPath = "es-config/elastic-analyzer.json",shards = 3,replicas = 1,sortFields = {"id"})
 @Getter
 @Setter
 public class User {
