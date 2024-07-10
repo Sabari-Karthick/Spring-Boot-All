@@ -5,13 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Objects;
 
 import org.elasticsearch.ResourceAlreadyExistsException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.Resource;
 
 import com.batman.configration.AppConfig;
 import com.batman.model.Article;
@@ -23,22 +28,28 @@ import co.elastic.clients.elasticsearch._types.ElasticsearchException;
 import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.core.IndexResponse;
+import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import lombok.extern.slf4j.Slf4j;
 
 @SpringBootTest(classes = { TestWithEsClient.class, AppConfig.class })
 //@TestPropertySource(locations = "classpath:application.properties")
 @Slf4j
+@TestInstance(Lifecycle.PER_CLASS)
 public class TestWithEsClient {
 
 	@Autowired
 	private ElasticsearchClient elasticsearchClient;
 
-	private final Author johnSmith = new Author("John Smith");
-	private final Author johnDoe = new Author("John Doe");
-	
-	private final String ARTICLES = "articles";
-	
+	@Value("classpath:mapping/mapping.json")
+	private Resource mappingJson;
+
+	private final Author johnSmith = new Author("Author 1");
+	private final Author johnDoe = new Author("Author 2");
+
+	private final String INDEXNAME = "articless";
+//In Elasticsearch, the score is a numerical value that represents the relevance of a document to a search query, indicating how well the document matches the query criteria.
 	final Article article1 = new Article("Spring Data Elasticsearch", asList(johnSmith, johnDoe),
 			new String[] { "elasticsearch", "spring data" });
 	final Article article2 = new Article("Search engines", asList(johnDoe),
@@ -47,55 +58,69 @@ public class TestWithEsClient {
 			new String[] { "elasticsearch", "spring data" });
 	final Article article4 = new Article("Elasticsearch Tutorial", asList(johnDoe), new String[] { "elasticsearch" });
 
+//	@BeforeAll
+	public void init() {
+		try {
+			InputStream mappingJSON = mappingJson.getInputStream();
+			CreateIndexRequest request = CreateIndexRequest.of(r -> r.index(INDEXNAME).withJson(mappingJSON));
+			elasticsearchClient.indices().create(request);
+		} catch (Exception e) {
+			log.error(e.getMessage());
+		}
+	}
 
-	
-	
 	@Test
 	public void givenArticleService_whenSaveArticle_thenIdIsAssigned() throws ElasticsearchException, IOException {
 		final List<Author> authors = asList(johnSmith, johnDoe);
-		Article article = new Article("Making Search With ElasticS", authors, new String[] {});
+		Article article = new Article("art 3412", authors, new String[] { "Tag 1", "Tag 2" });
 		article.setId(generateAndCheckSlug(article.getTitle()));
-		IndexRequest<Article> articleReq = IndexRequest.of(r -> r.index(ARTICLES).refresh(Refresh.WaitFor).document(article));
-		// Refresh.WaitFor option you can set in an Elasticsearch request to ensure that the data is immediately visible for search operations after the request completes.
-		//not recomended
+
+		IndexRequest<Article> articleReq = IndexRequest
+				.of(r -> r.index(INDEXNAME).refresh(Refresh.WaitFor).document(article).id("id1234"));// if same index id
+																										// is indexed
+																										// again means
+																										// it will get
+																										// updated
+		// Refresh.WaitFor option you can set in an Elasticsearch request to ensure that
+		// the data is immediately visible for search operations after the request
+		// completes.
+		// not recomended
 		IndexResponse indexResponse = elasticsearchClient.index(articleReq);
-		log.info("Indexed :: " + indexResponse.index() + "Index ID :: "+indexResponse.id());
-		log.info("Response Result :: "+indexResponse.result().name());//Created
+		log.info("Indexed :: " + indexResponse.index() + "  Index ID :: " + indexResponse.id());
+		log.info("Response Result :: " + indexResponse.result().name());// Created
 		assertNotNull(article.getId());
-		elasticsearchClient.delete(d -> d.index(ARTICLES).id(indexResponse.id()));
+		// elasticsearchClient.delete(d -> d.index(ARTICLES).id(indexResponse.id()));
 	}
-	
+
 	@Test
-	public void givenArticleService_whenSaveArticleTwice_then_throw_Exception(){
+	public void givenArticleService_whenSaveArticleTwice_then_throw_Exception() {
 		final List<Author> authors = asList(johnSmith, johnDoe);
-		Article article = new Article("Making Search With ElasticS", authors, new String[] {});
-        assertThrows(ResourceAlreadyExistsException.class,() -> generateAndCheckSlug(article.getTitle()));
+		Article article = new Article("art 3412", authors, new String[] { "Tag 1", "Tag 2" });
+		assertThrows(ResourceAlreadyExistsException.class, () -> generateAndCheckSlug(article.getTitle()));
 	}
-	
-	  private String generateAndCheckSlug(String title) throws IOException {
-	        String slug = Slugify.builder().build().slugify(title);
-	        log.info("ID created ...."+slug);
-	        if (Objects.nonNull(findArticleBySlug(slug))) {
-	            throw new ResourceAlreadyExistsException("Article slug already exists, please change the title");
-	        }
-	        return slug;
-	    }
-	  private Article findArticleBySlug(String slug) throws IOException {
-            log.info("Finding Article With Slug.... " + slug);
-	        SearchResponse<Article> getArticle = elasticsearchClient.search(ss -> ss
-	                .index(ARTICLES)
-	                .query(q -> q
-	                    .term(t -> t
-	                        .field("id.keyword")//keyword is used for exact match
-	                        .value(slug)))
-	            , Article.class);
 
-	        if (getArticle.hits().hits().isEmpty()) {
-	            return null;
-	        }
-	        log.info("Document Already Exist......");
-	     return  getArticle.hits().hits().get(0).source();
-	    }
+	private String generateAndCheckSlug(String title) throws IOException {// the bool clause is useful when you want to
+																			// combine multiple(boolean) criteria,
+																			// mustmust_not,filter ,should
+		String slug = Slugify.builder().build().slugify(title);
+		log.info("ID created ...." + slug);
+		if (Objects.nonNull(findArticleBySlug(slug))) {
+			throw new ResourceAlreadyExistsException("Article Id already exists, please change the title");
+		}
+		return slug;
+	}
 
+	private Article findArticleBySlug(String id) throws IOException {
+		log.info("Finding Article With Slug.... " + id);
+		SearchRequest request = SearchRequest
+				.of(s -> s.index(INDEXNAME).query(q -> q.term(t -> t.field("id.keyword").value(id))));
+		SearchResponse<Article> getArticle = elasticsearchClient.search(request, Article.class);
+
+		if (getArticle.hits().hits().isEmpty()) {
+			return null;
+		}
+		log.info("Document Already Exist......");
+		return getArticle.hits().hits().get(0).source();
+	}
 
 }
