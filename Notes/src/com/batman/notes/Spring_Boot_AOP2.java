@@ -37,7 +37,14 @@ package com.batman.notes;
  *  @Around => It would be used combination of @After and @Before 
  *  ProceedingJoinPoint => This interface help us to make a call to buisness method(need to be called using proceed())
  *        
- *        
+ *       Example: execution(* com.example.service.*.*(..))
+This matches the execution of any method in any class within the com.example.service package.
+Usage: Typically used when you want to apply an aspect to specific methods, regardless of where they are located.
+
+
+Example: within(com.example.service..*)
+This matches all join points (all methods) within the com.example.service package and its sub-packages.
+Usage: Typically used when you want to apply an aspect to all methods within specific classes or packages.
  * 
  */
 
