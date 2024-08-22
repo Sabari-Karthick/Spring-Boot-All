@@ -1,0 +1,29 @@
+package com.batman.jobs;
+
+import org.quartz.Job;
+import org.quartz.JobDataMap;
+import org.quartz.JobExecutionContext;
+import org.quartz.JobExecutionException;
+
+import com.batman.service.IDiscountService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@RequiredArgsConstructor
+public class DeActivateDiscountJob implements Job{
+	
+	private final IDiscountService discountService;
+
+	@Override
+	public void execute(JobExecutionContext context) throws JobExecutionException {
+		log.info("Entering De-Activate Discount Execute ...");
+
+		JobDataMap jobDataMap = context.getJobDetail().getJobDataMap();
+		Integer discountId = (Integer)jobDataMap.get("discountId");
+		log.info("Executing De-Activating Discount Job for discount with ID {} ...",discountId);
+		log.info("Leaving De-Activate Discount Execute ...");
+	}
+
+}
