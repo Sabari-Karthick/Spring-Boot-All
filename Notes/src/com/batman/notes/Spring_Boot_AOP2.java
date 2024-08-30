@@ -46,6 +46,19 @@ Example: within(com.example.service..*)
 This matches all join points (all methods) within the com.example.service package and its sub-packages.
 Usage: Typically used when you want to apply an aspect to all methods within specific classes or packages.
  * 
+ *
+execution - for matching method execution join points, this is the primary pointcut designator you will use when working with Spring AOP
+
+within - limits matching to join points within certain types (simply the execution of a method declared within a matching type when using Spring AOP)
+
+this - limits matching to join points (the execution of methods when using Spring AOP) where the bean reference (Spring AOP proxy) is an instance of the given type
+
+target - limits matching to join points (the execution of methods when using Spring AOP) where the target object (application object being proxied) is an instance of the given type
+
+args - limits matching to join points (the execution of methods when using Spring AOP) where the arguments are instances of the given types
+
+
+ 
  */
 
 
