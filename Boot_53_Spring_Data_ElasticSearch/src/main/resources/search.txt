@@ -1,0 +1,14 @@
+1. Search By Id
+
+  GET /your_index/_doc/your_document_id
+
+2. Search by exists
+
+POST /your_index_name/_search
+{
+  "query": {
+    "exists": {
+      "field": "your_field_name"
+    }
+  }
+}
