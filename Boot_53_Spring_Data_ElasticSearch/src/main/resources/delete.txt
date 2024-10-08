@@ -1,0 +1,10 @@
+1. Delete By Exist
+
+POST /your_index/_delete_by_query
+{
+  "query": {
+    "exists": {
+      "field": "" //Field to check
+    }
+  }
+}
