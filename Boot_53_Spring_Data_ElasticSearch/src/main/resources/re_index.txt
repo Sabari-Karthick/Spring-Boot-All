@@ -1,0 +1,34 @@
+1. Create Index
+PUT /new_idx_purchasing
+{
+  "mappings": {
+    "properties": {
+      
+      // Include other fields as needed
+    }
+  }
+}
+
+2. Reindex Your Data: Use the _reindex API to copy data from the old index to the new index.
+POST _reindex
+{
+  "source": {
+    "index": ""  // Old index
+  },
+  "dest": {
+    "index": ""  // New index
+  }
+}
+
+3.Alias
+POST /_aliases
+{
+  "actions": [
+    {
+      "add": {
+        "index": "",
+        "alias": "" //OLD INDEX TO POINT
+      }
+    }
+  ]
+}
