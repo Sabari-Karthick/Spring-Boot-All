@@ -1,7 +1,8 @@
 package com.batman.notes;
 
 /**
- * 
+ * https://www.jessym.com/articles/stateless-oauth2-social-logins-with-spring-boot#stateless-authentication-one-time
+ *
  * JWT(JSON Web Tokens) 
  * 
  *   
