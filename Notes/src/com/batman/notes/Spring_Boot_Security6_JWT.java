@@ -2,6 +2,7 @@ package com.batman.notes;
 
 /**
  * https://www.jessym.com/articles/stateless-oauth2-social-logins-with-spring-boot#stateless-authentication-one-time
+ * https://rj93.medium.com/spring-webflux-and-oauth-2-0-47e0c32c0a7a
  *
  * JWT(JSON Web Tokens) 
  * 
