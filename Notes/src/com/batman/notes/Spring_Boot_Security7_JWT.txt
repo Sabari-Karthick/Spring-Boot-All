@@ -1,4 +1,4 @@
-
+While it's true that the server has a failsafe by validating the JWT upon receiving requests, having the client perform verification can enhance user experience, reduce server load, and provide an additional layer of security.
 
 1. What is asymmetric encryption of JWT?
   Asymmetric encryption of JWTs involves using two keys:
