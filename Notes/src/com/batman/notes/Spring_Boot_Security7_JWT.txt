@@ -22,3 +22,27 @@
 5. Does sharing the public key compromise security?
       No, sharing the public key does not compromise security because it can only be used for verification, not for creating or altering JWTs. 
       The private key remains secure, and if the token is tampered with, the signature verification will fail.
+
+
+The verification of JWTs serves several important purposes, especially in a distributed architecture where different teams or services interact with each other. Here’s why verification is crucial:
+
+Reasons for JWT Verification
+Decoupled Responsibility:
+
+Client-Server Separation: In a microservices architecture, the client (or another service) may need to verify the JWT independently before making a request. This ensures that the client knows the token is valid and has not been tampered with before relying on it for further actions.
+Immediate Feedback:
+
+Token Integrity: By verifying the token on the client side (or intermediate services), you can catch issues earlier. If the token is invalid, the client can take appropriate action (like redirecting the user to login) without making unnecessary API calls.
+Security:
+
+Prevent Token Misuse: If another service or user acquires a token (e.g., through interception), they could misuse it. Verification helps confirm that the token belongs to the user making the request.
+Token Expiration Check: Verification allows clients to check if the token is still valid and has not expired before making a request, reducing the risk of unauthorized access.
+Load Distribution:
+
+Offloading Verification Work: In scenarios with many client applications or services, offloading some verification work from the server can reduce its load. This is particularly useful in high-traffic applications.
+Interoperability:
+
+Multiple Services: If different teams or services consume the token, they might need to verify it to ensure it adheres to their expectations (e.g., checking claims specific to their operation).
+Enhanced User Experience:
+
+Graceful Degradation: If a token is invalid or expired, the client can handle the situation more gracefully (e.g., prompting the user to reauthenticate) rather than relying solely on the backend to reject requests.
