@@ -1,0 +1,24 @@
+
+
+1. What is asymmetric encryption of JWT?
+  Asymmetric encryption of JWTs involves using two keys:
+       a private key for signing the JWT and a public key for verification. 
+  The private key is kept secret by the server, while the public key can be shared with clients and other services to verify the authenticity of the JWT.
+
+2. In a web application, where does the public key for verification come into play?
+       After the server issues a JWT signed with its private key, it provides the public key (often through a JWKS endpoint) to clients or other services. 
+      These entities use the public key to verify the JWT’s signature, ensuring it was signed by the corresponding private key.
+3. Can you mention the flow with a frontend and backend?
+     User Authentication: The user logs into the frontend app.
+     JWT Issuance: The frontend sends credentials to the backend, which authenticates the user and sends back a signed JWT.
+     Public Key Distribution: The backend exposes a JWKS endpoint for the public key.
+     JWT Verification: For subsequent requests, the backend uses the public key to verify the JWT’s signature.
+     Access Control: If the JWT is valid, access is granted; if invalid, access is denied.
+4. If I’m using symmetric encryption, why do I need a public key for asymmetric encryption? 
+       In symmetric encryption, the same secret key is used for both signing and verification, making a public key unnecessary. 
+       However, in asymmetric encryption, the public key allows multiple services to verify JWTs independently, enhancing security and preventing the need to share the private key.
+  The main use of aymmetric encryption is cross platform development and to promote microservices as all the services that needs to validate the JWT no need to maintain the private key.
+             Instead they can use the public key for the verification of JWT
+5. Does sharing the public key compromise security?
+      No, sharing the public key does not compromise security because it can only be used for verification, not for creating or altering JWTs. 
+      The private key remains secure, and if the token is tampered with, the signature verification will fail.
