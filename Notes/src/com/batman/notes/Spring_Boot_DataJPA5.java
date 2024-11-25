@@ -2,7 +2,7 @@ package com.batman.notes;
 /**
  * 
  * @author _karthick
- * 
+ * Postgres Dump :: pg_dump -U postgres -h localhost -p 5432 -W -F p -s -v -f  test2.sql dbname
  * 
  * Multiple DBIntegration
 ======================
