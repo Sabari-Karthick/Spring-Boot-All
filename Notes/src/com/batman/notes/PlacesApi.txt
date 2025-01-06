@@ -1,0 +1,246 @@
+@Service
+public class AddressSuggestionService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(AddressSuggestionService.class);
+
+	@Autowired
+	private GeoApiContextProvider apiContextProvider;
+
+	public List<AutocompletePrediction> suggestAddress(String sessionToken, Map<String, String> queryParams,
+			HttpServletResponse httpServletResponse) {
+		LOGGER.info("Entering Address Service Suggest Address ...");
+		String input = queryParams.get("query");
+		LOGGER.debug("Address Suggestion input Query :: {}", input);
+		if (StringUtils.isNotBlank(input)) {
+			SessionToken token = StringUtils.isBlank(sessionToken) ? new SessionToken()
+					: new SessionToken(sessionToken);
+			try {
+				PlaceAutocompleteRequest placeAutocompleteRequest = PlacesApi
+						.placeAutocomplete(apiContextProvider.getContext(), input, token);
+				ComponentFilter[] componentFilters = getComponentFilters(queryParams);
+				if (componentFilters.length > 0) {
+					placeAutocompleteRequest.components(componentFilters);
+				}
+
+				addTypeFilters(placeAutocompleteRequest, queryParams);
+				addLocationFilter(placeAutocompleteRequest, queryParams);
+
+				AutocompletePrediction[] predictions = placeAutocompleteRequest.await();
+				if (StringUtils.isBlank(sessionToken)) {
+					LOGGER.info("Creating Address Auto Suggestion Session ... ");
+					createAutoSuggestSessionCookie(httpServletResponse, token, false);
+				}
+
+//				if (!queryParams.isEmpty() && queryParams.get("types") != null) {
+//					String type = queryParams.get("types");
+//					if (type.equalsIgnoreCase("country"))
+//						predictions = filterPredictionToCountry(predictions);
+//				}
+
+				LOGGER.info("Leaving Address Service Suggest Address ...");
+
+				return Arrays.stream(predictions).toList();
+			} catch (ApiException | IOException e) {
+				LOGGER.error("Error While Fetching Address Suggestions");
+				throw (e instanceof InvalidRequestException) ? new IllegalArgumentException(e.getMessage())
+						: new InternalException(e.getMessage());
+			} catch (InterruptedException e) {
+				LOGGER.error("Error While Fetching Address Suggestions");
+				Thread.currentThread().interrupt();
+				throw new InternalException(e.getMessage());
+			}
+		}
+		LOGGER.info("Leaving Address Service Suggest Address ...");
+		return new ArrayList<>();
+	}
+
+	private void addLocationFilter(PlaceAutocompleteRequest placeAutocompleteRequest, Map<String, String> queryParams) {
+		if (queryParams != null && !queryParams.isEmpty() && queryParams.get("lat") != null
+				&& queryParams.get("lng") != null) {
+			String latitude = queryParams.get("lat");
+			String longitude = queryParams.get("lng");
+			LatLng location = new LatLng(Double.valueOf(latitude), Double.valueOf(longitude));
+			placeAutocompleteRequest.location(location).radius(10000);
+		}
+	}
+
+	private void addTypeFilters(PlaceAutocompleteRequest placeAutocompleteRequest, Map<String, String> queryParams) {
+		if (!queryParams.isEmpty() && queryParams.get("types") != null) {
+			String placeType = queryParams.get("types");
+			switch (placeType) {
+			case "geocode" -> placeAutocompleteRequest.types(PlaceAutocompleteType.GEOCODE);
+			case "address" -> placeAutocompleteRequest.types(PlaceAutocompleteType.ADDRESS);
+			case "establishment" -> placeAutocompleteRequest.types(PlaceAutocompleteType.ESTABLISHMENT);
+			case "regions" -> placeAutocompleteRequest.types(PlaceAutocompleteType.REGIONS);
+			case "cities" -> placeAutocompleteRequest.types(PlaceAutocompleteType.CITIES);
+			default -> LOGGER.debug("Place Auto Complete Type :: {} ", placeType);
+			}
+		}
+	}
+
+	@SuppressWarnings("unused")
+	private AutocompletePrediction[] filterPredictionToCountry(AutocompletePrediction[] predictions) {
+		return Arrays.stream(predictions).filter(pre -> {
+			Set<String> types = Arrays.stream(pre.types).collect(Collectors.toSet());
+			return types.contains("country");
+		}).toArray(AutocompletePrediction[]::new);
+	}
+
+	public AddressFormat findAddressByPlaceId(String placeId, String sessionToken,
+			HttpServletResponse httpServletResponse) {
+		LOGGER.info("Entering Address Service Find Place By Id ...");
+		PlaceDetailsRequest placeDetailsRequest = StringUtils.isBlank(sessionToken)
+				? PlacesApi.placeDetails(apiContextProvider.getContext(), placeId)
+				: PlacesApi.placeDetails(apiContextProvider.getContext(), placeId, new SessionToken(sessionToken));
+		try {
+			PlaceDetails placeDetails = placeDetailsRequest.fields(getFieldMasks()).await();
+			LOGGER.info("Place Details :: {}", placeDetails.formattedAddress);
+			if (StringUtils.isNotBlank(sessionToken)) {
+				LOGGER.info("Clearing Address Auto Suggestion Session ... ");
+				createAutoSuggestSessionCookie(httpServletResponse, null, true);
+			}
+			return convertToAddressResponse(placeDetails);
+		} catch (ApiException | IOException e) {
+			LOGGER.error("Error While Fetching Place Details for Place Id :: {}", placeId);
+			throw new InternalException(e.getMessage());
+		} catch (InterruptedException e) {
+			LOGGER.error("Error While Fetching Place Details for Place Id :: {}", placeId);
+			Thread.currentThread().interrupt();
+			throw new InternalException(e.getMessage());
+		} finally {
+			LOGGER.info("Leaving Address Service Find Place By Id ...");
+		}
+	}
+
+	private AddressFormat convertToAddressResponse(PlaceDetails placeDetails) {
+		AddressComponent[] addressComponents = placeDetails.addressComponents;
+		AddressFormat addressFormat = new AddressFormat();
+		for (AddressComponent addressComponent : addressComponents) {
+			AddressComponentType[] types = addressComponent.types;
+			for (AddressComponentType addressComponentType : types) {
+				switch (addressComponentType) {
+				case STREET_NUMBER -> addressFormat.setHouseNumber(addressComponent.longName);
+				case ROUTE -> addressFormat.setRoad(addressComponent.longName);
+				case NEIGHBORHOOD -> addressFormat.setNeighbourhood(addressComponent.longName);
+				case LOCALITY -> { //Wont Work Properly Always
+					addressFormat.setCity(addressComponent.longName);
+//					addressFormat.setCityCode(addressComponent.shortName);
+				}
+				case ADMINISTRATIVE_AREA_LEVEL_3 -> { //Temporary Fix For City
+					addressFormat.setCity(addressComponent.longName);
+//					addressFormat.setCityCode(addressComponent.shortName);
+				}
+
+				case SUBLOCALITY -> addressFormat.setSuburb(addressComponent.longName);
+				case ADMINISTRATIVE_AREA_LEVEL_1 -> addressFormat.setState(addressComponent.longName);
+				case COUNTRY -> {
+					addressFormat.setCountry(addressComponent.longName);
+					addressFormat.setCountryCode(addressComponent.shortName);
+				}
+				case POSTAL_CODE -> addressFormat.setPostcode(addressComponent.longName);
+				default -> LOGGER.debug("Address Component :: {}", addressComponent);
+				}
+			}
+		}
+//		if(StringUtils.isBlank(addressFormat.getHouseNumber())) { 
+//			addressFormat.setHouseNumber(placeDetails.name); 
+//		}
+
+		addressFormat.setName(placeDetails.name);
+		addressFormat.setFormattedAddress(placeDetails.formattedAddress);
+//		addressFormat.setGeometry(placeDetails.geometry);
+//		String filterCityFromFormattedAddress = filterCityFromFormattedAddress(placeDetails);
+//		if(StringUtils.isNotBlank(filterCityFromFormattedAddress)) {
+//			addressFormat.setCity(filterCityFromFormattedAddress);
+//		}
+		return addressFormat;
+	}
+
+	@SuppressWarnings("unused")
+	private String filterCityFromFormattedAddress(PlaceDetails placeDetails) {
+		String formattedAddress = placeDetails.formattedAddress;
+		String[] addressComponents = formattedAddress.split(",");
+		if(addressComponents.length < 3) {
+			return "";
+		}
+		return addressComponents[addressComponents.length - 3].trim();
+	}
+
+	private void createAutoSuggestSessionCookie(HttpServletResponse httpServletResponse, SessionToken token,
+			boolean isDelete) {
+		Cookie autoSuggesstionCookie = new Cookie("autsug", isDelete ? "" : token.getUUID().toString());
+		autoSuggesstionCookie.setHttpOnly(true);
+		autoSuggesstionCookie.setMaxAge(isDelete ? 0 : 120);
+		autoSuggesstionCookie.setPath("/");
+		httpServletResponse.addCookie(autoSuggesstionCookie);
+	}
+
+	private ComponentFilter[] getComponentFilters(Map<String, String> params) {
+		List<ComponentFilter> filters = new ArrayList<>();
+		if (params != null && !params.isEmpty()) {
+
+			for (Map.Entry<String, String> entry : params.entrySet()) {
+				String key = entry.getKey();
+				ComponentFilter filter = switch (key) {
+				case "route" -> ComponentFilter.route(params.get(key));
+				case "locality" -> ComponentFilter.locality(params.get(key)); // Not Supporting
+				case "administrative_area" -> ComponentFilter.administrativeArea(params.get(key));
+				case "postal_code" -> ComponentFilter.postalCode(params.get(key));
+				case "country" -> ComponentFilter.country(params.get(key));
+				default -> null;
+				};
+
+				if (filter != null)
+					filters.add(filter);
+			}
+		}
+
+		return filters.toArray(new ComponentFilter[0]);
+	}
+
+	private FieldMask[] getFieldMasks() {
+		return new FieldMask[] { FieldMask.ADDRESS_COMPONENT, FieldMask.FORMATTED_ADDRESS, FieldMask.GEOMETRY,
+				FieldMask.NAME ,FieldMask.ADR_ADDRESS};
+	}
+}
+@Component
+public class GeoApiContextProvider {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(GeoApiContextProvider.class);
+
+	private final GeoApiContext geoApiContext;
+
+	private static final String API_KEY = "PLACES_API";
+
+	public GeoApiContextProvider(ICache<String, String> secretCache) {
+		this.geoApiContext = new GeoApiContext.Builder().apiKey(getApiKey(secretCache)).maxRetries(3).build();
+	}
+
+	private String getApiKey(ICache<String, String> secretCache) {
+		LOGGER.info("Entering Api Key Fetching for GeoApiContext ...");
+		try {
+			String apiKey = secretCache.get(API_KEY);
+			if (StringUtils.isBlank(apiKey)) {
+				LOGGER.error("Error While Fetching {} Key from secrets ...", API_KEY);
+				throw new InternalException("ERROR_FETCHING_SECRETS");
+			}
+			return apiKey;
+		} catch (Exception e) {
+			LOGGER.error("Error While Fetching Secrets ...");
+			throw new InternalException(e.getMessage());
+		} finally {
+			LOGGER.info("Leaving Api Key Fetching for GeoApiContext ...");
+		}
+	}
+
+	public GeoApiContext getContext() {
+		return geoApiContext;
+	}
+
+	@PreDestroy
+	private void shutdownContext() {
+		LOGGER.info("Shutdowning GeoApi Context ...");
+		geoApiContext.shutdown();
+	}
+
+}
