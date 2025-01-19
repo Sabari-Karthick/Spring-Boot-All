@@ -1,6 +1,7 @@
 package com.batman.notes;
 /**
  * 
+ * ID Sequence Generator :: https://thorben-janssen.com/custom-sequence-based-idgenerator/
  * @author _karthick
  * 
  * Note: Spring is not having any module to interact with NO SQL DBs/w before the arrival of Spring Data module 
