@@ -170,5 +170,5 @@ public enum CascadeType {
  * 
  * 
  */
-public class Spring_Boot_DataJPA5 {
+public class Spring_Boot_DataJPA5_MulitpleDBandAssociation {
 }
