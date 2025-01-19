@@ -41,14 +41,14 @@ package com.batman.notes;
  *                   
  *                   
  *     In a One-to-Many/Many-to-One relationship, 
- *            the owning side is usually defined on the many side of the relationship. It’s usually the side that owns the foreign key.              
+ *            the owning side is usually defined on the many side of the relationship. Itâ€™s usually the side that owns the foreign key.              
  *                   
  *    The @JoinColumn annotation defines the actual physical mapping on the owning sides.
  *                   
- * To make this association bidirectional, all we’ll have to do is to define the referencing side. The inverse or the referencing side simply maps to the owning side. 
+ * To make this association bidirectional, all weâ€™ll have to do is to define the referencing side. The inverse or the referencing side simply maps to the owning side. 
  *     We can easily use the mappedBy attribute of @OneToMany annotation to do so. 
  *     
- *     So, let’s define our Employee entity:          
+ *     So, letâ€™s define our Employee entity:          
  *                 the value of mappedBy is the name of the association-mapping attribute on the owning side.
  *    
  *     On the other hand, the referencing side is defined using the mappedBy attribute of the @OneToMany annotation.                
@@ -86,5 +86,5 @@ package com.batman.notes;
  * 
  * 
  */
-public class Spring_Boot_DataJPA6 {
+public class Spring_Boot_DataJPA6_BidirectionalMapping {
 }
