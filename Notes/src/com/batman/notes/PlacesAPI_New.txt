@@ -1,0 +1,179 @@
+@Configuration("Address-Configuration")
+public class PlaceClientConfig {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(PlaceClientConfig.class);
+
+	private static final String API_KEY = "PLACES_API";
+
+	@Bean
+	PlacesSettings placeaSettings(ICache<String, String> secretCache) {
+		LOGGER.info("Entering PlacesSettings Config ...");
+		try {
+			return PlacesSettings.newBuilder().setApiKey(getApiKey(secretCache))
+					.setHeaderProvider(FixedHeaderProvider.create(Map.of("X-Goog-FieldMask", "*"))).build();
+		} catch (IOException e) {
+			LOGGER.error("Error While Creating Places Api Settings ...");
+			throw new InternalException("ERROR_CREATING_PLACES_CLIENT");
+		} finally {
+			LOGGER.info("Leaving PlacesSettings Config ...");
+		}
+	}
+
+	private String getApiKey(ICache<String, String> secretCache) {
+		LOGGER.info("Entering Api Key Fetching for Places API ...");
+		try {
+			String apiKey = secretCache.get(API_KEY);
+			if (StringUtils.isBlank(apiKey)) {
+				LOGGER.error("Error While Fetching {} Key from secrets ...", API_KEY);
+				throw new InternalException("ERROR_FETCHING_SECRETS");
+			}
+			return apiKey;
+		} catch (Exception e) {
+			LOGGER.error("Error While Fetching Secrets ...");
+			throw new InternalException(e.getMessage());
+		} finally {
+			LOGGER.info("Leaving Api Key Fetching for Places API ...");
+		}
+	}
+
+}
+
+@Service
+public class AddressSuggestionService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(AddressSuggestionService.class);
+
+	@Autowired
+	private PlacesSettings placesSettings;
+
+	public List<AddressSuggestionResponse> suggestAddress(Map<String, String> queryParams) {
+		LOGGER.info("Entering Address Service Suggest Address ...");
+		if (placesSettings == null) {
+			LOGGER.error("Error While Creating Place Api Client. Place Settings is Null");
+			return new ArrayList<>();
+		}
+		String input = queryParams.get("query");
+		if (StringUtils.isBlank(input)) {
+			LOGGER.debug("Input is Empty for address Suggestion ...");
+			return new ArrayList<>();
+		}
+		LOGGER.debug("Address Suggestion input Query :: {}", input);
+		try (PlacesClient placesClient = PlacesClient.create(placesSettings)) {
+			Builder autoCompleteRequestBuilder = AutocompletePlacesRequest.newBuilder().setInput(input);
+			String countryCode = queryParams.get("country");
+			if (StringUtils.isNotEmpty(countryCode)) {
+				autoCompleteRequestBuilder.addAllIncludedRegionCodes(List.of(countryCode));
+			}
+			AutocompletePlacesRequest autocompletePlacesRequest = autoCompleteRequestBuilder.build();
+			ApiFuture<AutocompletePlacesResponse> future = placesClient.autocompletePlacesCallable()
+					.futureCall(autocompletePlacesRequest);
+			AutocompletePlacesResponse response = future.get();
+			List<Suggestion> suggestionsList = response.getSuggestionsList();
+			List<PlacePrediction> placePredictions = suggestionsList.stream().map(Suggestion::getPlacePrediction)
+					.toList();
+			return transformToResponse(placePredictions);
+
+		} catch (IOException | ExecutionException e) {
+			LOGGER.error("Error While Fetching Address Suggestions");
+			throw (e.getCause() instanceof InvalidArgumentException)
+					? new IllegalArgumentException(getErrorDetail(e.getMessage()))
+					: new InternalException(e.getMessage());
+		} catch (InterruptedException e) {
+			LOGGER.error("Interuption Error While Fetching Address Suggestions");
+			Thread.currentThread().interrupt();
+			throw new InternalException(e.getMessage());
+		} finally {
+			LOGGER.info("Leaving Address Service Suggest Address ...");
+		}
+
+	}
+
+	private String getErrorDetail(String message) {
+		return message.contains("Invalid region code") ? "Invalid Country Code" : message;
+	}
+
+	public AddressFormat getAddressFormatFromPlaceId(String placeId) {
+
+		LOGGER.info("Entering Address Service Get Address ...");
+		if (StringUtils.isEmpty(placeId)) {
+			LOGGER.error("Place Id is null or Empty");
+			throw new IllegalArgumentException("Place Id is not Present");
+		}
+		try (PlacesClient placesClient = PlacesClient.create(placesSettings)) {
+			GetPlaceRequest getPlaceRequest = GetPlaceRequest.newBuilder().setName(PlaceName.of(placeId).toString())
+					.build();
+			ApiFuture<Place> futureCall = placesClient.getPlaceCallable().futureCall(getPlaceRequest);
+			Place place = futureCall.get();
+
+			List<com.google.maps.places.v1.Place.AddressComponent> addressComponentsList = place
+					.getAddressComponentsList();
+			AddressFormat addressFormat = convertToAddressFormatResponse(addressComponentsList);
+			addressFormat.setFormattedAddress(place.getFormattedAddress());
+			if (StringUtils.isBlank(addressFormat.getCity())) {
+				checkAndAddCityFromPluscode(addressFormat, place);
+			}
+			return addressFormat;
+		} catch (IOException | ExecutionException e) {
+			LOGGER.error("Error While Fetching Address Suggestions");
+			throw new InternalException(e.getMessage());
+		} catch (InterruptedException e) {
+			LOGGER.error("Interuption Error While Fetching Address Suggestions");
+			Thread.currentThread().interrupt();
+			throw new InternalException(e.getMessage());
+		} finally {
+			LOGGER.info("Leaving Address Service Get Address ...");
+		}
+
+	}
+
+	private void checkAndAddCityFromPluscode(AddressFormat addressFormat, Place place) {
+		PlusCode plusCode = place.getPlusCode();
+		if (plusCode != null && StringUtils.isNotBlank(plusCode.getCompoundCode())) {
+			String compoundCode = plusCode.getCompoundCode();
+			String[] addressComponents = compoundCode.split(",");
+
+			if (addressComponents.length < 2)
+				return;
+
+			String[] cityWithCode = addressComponents[addressComponents.length - 2].split(" ");
+			if (cityWithCode.length > 1)
+				addressFormat.setCity(cityWithCode[1]);
+		}
+	}
+
+	private List<AddressSuggestionResponse> transformToResponse(List<PlacePrediction> placePredictions) {
+		return placePredictions.stream().map(prediction -> {
+			AddressSuggestionResponse addressSuggestionResponse = new AddressSuggestionResponse();
+			addressSuggestionResponse.setPlaceId(prediction.getPlaceId());
+			addressSuggestionResponse.setDescription(prediction.getText().getText());
+			return addressSuggestionResponse;
+		}).toList();
+	}
+
+	private AddressFormat convertToAddressFormatResponse(
+			List<com.google.maps.places.v1.Place.AddressComponent> addressComponents) {
+		AddressFormat addressFormat = new AddressFormat();
+		for (com.google.maps.places.v1.Place.AddressComponent addressComponent : addressComponents) {
+			ProtocolStringList typesList = addressComponent.getTypesList();
+			for (String type : typesList) {
+				switch (type) {
+				case "street_number" -> addressFormat.setHouseNumber(addressComponent.getLongText());
+				case "route" -> addressFormat.setRoad(addressComponent.getLongText());
+				case "locality" -> addressFormat.setCity(addressComponent.getLongText());
+				case "sublocality_level_1" -> addressFormat.setSuburb(addressComponent.getLongText());
+				case "postal_code" -> addressFormat.setPostcode(addressComponent.getLongText());
+				case "administrative_area_level_1" -> addressFormat.setState(addressComponent.getLongText());
+				case "country" -> {
+					addressFormat.setCountry(addressComponent.getLongText());
+					addressFormat.setCountryCode(addressComponent.getShortText());
+				}
+				default -> LOGGER.debug("Address Component Type :: {}", type);
+
+				}
+			}
+		}
+		return addressFormat;
+	}
+
+}
+
