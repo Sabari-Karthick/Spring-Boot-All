@@ -137,3 +137,129 @@ public @interface Version {
 
     String[] fieldNamesToExclude() default {};
 }
+
+
+
+package com.hoyer.tms.advice;
+
+import com.fasterxml.jackson.databind.ser.FilterProvider;
+import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
+import com.fasterxml.jackson.databind.ser.impl.SimpleFilterProvider;
+import com.hoyer.tms.annotation.ResponseVersion;
+import com.hoyer.tms.annotation.Version;
+import com.vs.rappit.base.logger.Logger;
+import com.vs.rappit.base.logger.LoggerFactory;
+import jakarta.annotation.Nonnull;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.json.MappingJacksonValue;
+import org.springframework.http.server.ServerHttpRequest;
+import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
+
+import java.util.*;
+
+//@ControllerAdvice
+public class VersionResponseHandlerAdvice implements ResponseBodyAdvice<Object> {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(VersionResponseHandlerAdvice.class);
+
+    @Override
+    public boolean supports(MethodParameter returnType, Class<? extends HttpMessageConverter<?>> converterType) {
+        LOGGER.info("Entering Version Response Advice Supports ....");
+            HttpServletRequest request =
+                    ((ServletRequestAttributes) Objects.requireNonNull(RequestContextHolder.getRequestAttributes()))
+                            .getRequest();
+        boolean annotationPresent = returnType.getParameterType().isAnnotationPresent(ResponseVersion.class);
+        LOGGER.info("IS Response Version Supported :: {}", annotationPresent);
+        return false;
+    }
+
+    @Override
+    public Object beforeBodyWrite(Object body, MethodParameter returnType, MediaType selectedContentType,
+                                  Class<? extends HttpMessageConverter<?>> selectedConverterType,
+                                  ServerHttpRequest request, ServerHttpResponse response) {
+
+        LOGGER.info("Entering Version Response Advice Before Body Write ....");
+        try {
+            if (body == null) {
+                return null;
+            }
+            if (body instanceof Collection<?> collection && !collection.isEmpty()) {
+                    return applyVersioningForCollection(collection, body, returnType, request, selectedConverterType);
+            } else {
+                return applyVersioningForObject(body, returnType, request, selectedConverterType);
+            }
+        }catch (Exception e){
+            LOGGER.error("Error Writing Response in Version Response Advice ...");
+            throw new RuntimeException("ERROR_IN_VERSION_RESPONSE");
+        }
+        finally {
+            LOGGER.info("Leaving Version Response Advice Before Body Write ....");
+        }
+    }
+
+
+    private String extractVersionFromPath(String path) {
+        String[] pathSplit = path.split("/");
+        return Arrays.stream(pathSplit).filter(pathSegment -> pathSegment.matches("^v\\d+")).findFirst().orElse(null);
+    }
+
+    private MappingJacksonValue applyVersioningForCollection(Collection<?> collection, Object body, MethodParameter returnType, ServerHttpRequest request, Class<? extends HttpMessageConverter<?>> selectedConverterType) {
+
+        ResponseVersion responseVersion = returnType.getParameterType().getDeclaredAnnotation(ResponseVersion.class);
+        if (responseVersion != null) {
+            String path = request.getURI().getPath();
+            String version = extractVersionFromPath(path);
+
+
+            if (version != null) {
+                for (Version v : responseVersion.versions()) {
+                    if (v.version().equals(version)) {
+                        for (Object element : collection) {
+                            return applyJsonFilter(element, Arrays.asList(v.fieldNamesToExclude()), selectedConverterType);
+                        }
+                        break; // Exit after finding the version
+                    }
+                }
+            }
+        }
+        return new MappingJacksonValue(body);
+    }
+
+
+    private Object applyVersioningForObject(Object body, MethodParameter returnType, ServerHttpRequest request, Class<? extends HttpMessageConverter<?>> selectedConverterType) {
+        ResponseVersion responseVersion = returnType.getParameterType().getDeclaredAnnotation(ResponseVersion.class);
+        if (responseVersion != null) {
+            String path = request.getURI().getPath();
+            String version = extractVersionFromPath(path);
+
+            if (version != null) {
+                for (Version v : responseVersion.versions()) {
+                    if (v.version().equals(version)) {
+                        return applyJsonFilter(body, Arrays.asList(v.fieldNamesToExclude()), selectedConverterType);
+                    }
+                }
+            }
+        }
+        return applyJsonFilter(body,new ArrayList<>(),selectedConverterType);
+    }
+
+    private MappingJacksonValue applyJsonFilter(@Nonnull Object body, @Nonnull List<String> fieldsToExclude,
+                                                Class<? extends HttpMessageConverter<?>> selectedConverterType) {
+
+            FilterProvider filters = new SimpleFilterProvider().addFilter("dynamicFilter",
+                    SimpleBeanPropertyFilter.serializeAllExcept(new HashSet<>(fieldsToExclude)));
+
+            MappingJacksonValue mappingJacksonValue = new MappingJacksonValue(body);
+            mappingJacksonValue.setFilters(filters);
+
+            return mappingJacksonValue;
+    }
+}
