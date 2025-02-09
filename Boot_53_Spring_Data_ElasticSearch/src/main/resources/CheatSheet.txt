@@ -1,0 +1,68 @@
+########## A Cheat Sheet For ES Queries ##########
+
+1. Query:
+   Used when you want to score and rank documents based on relevance.
+   Ideal for full-text search or when matching similar words  
+
+2. Filter:
+    Used for exact matching without scoring.
+    Ideal for filtering by IDs, dates, or categories.
+   
+
+
+1. Basic Text Search
+
+//Match Query 
+    --> Performs text-based searches and finds documents that contain similar words.
+    --> It searches for documents that contain either or both terms.
+    --> It ranks results based on relevance.
+    --> Not for exact matching.
+
+@ Syntax(Match) : 
+GET /your_index/_search
+{
+    "query": { 
+        "match":{
+            "field_name":"value"
+        }
+
+    } 
+}
+
+2. Exact Match
+    exact match instead of full-text search.
+
+Term Query :
+   --> Finds documents where the field matches exactly.
+   --> works on type keyword wont work on text field because text fields are analysed.
+
+
+
+@ Syntax(Term):
+
+GET /your_index/_search
+{
+    "query": { 
+        "term":{
+            "field_name":"value"
+        }
+    } 
+}
+
+
+3. Range Query
+     Used to filter numerical fields (like IDs, prices, or dates).
+
+@ Syntax(Range):
+
+GET /your_index/_search
+{
+    "query": { 
+        "range" :{  
+            "field_name":{
+                "gte":"value", 
+                "lte":"value"
+            }
+        }
+    }
+}
