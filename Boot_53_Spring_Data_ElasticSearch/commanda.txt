@@ -1,1 +1,5 @@
 docker run -d --name es762 -p 9200:9200 -e "discovery.type=single-node" elasticsearch:7.6.2
+
+
+Create Certificates
+docker run --rm -it `  -v "${PWD}/certs:/usr/share/elasticsearch/config/certs" `  docker.elastic.co/elasticsearch/elasticsearch:8.14.1 `  bin/elasticsearch-certutil http
