@@ -12,3 +12,4 @@ Or
 
 cp /usr/share/elasticsearch/*.p12 /usr/share/elasticsearch/config/certs
 
+ docker exec -it es bin/elasticsearch-service-tokens create elastic/kibana kibana-token
